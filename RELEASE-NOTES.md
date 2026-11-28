@@ -12,11 +12,11 @@ Sonic Frameworks App Info helps SonicDE find your installed apps and decide whic
 
 ## 6.31.0 (2026-10-20)
 
-- Behind the scenes: version update.
+No SonicDE-specific changes in this release; it brings the package up to date with upstream.
 
 ## 6.30.0 (2026-09-12)
 
-- Behind the scenes: version update.
+No SonicDE-specific changes in this release; it brings the package up to date with upstream.
 
 ## 6.29.0 (2026-08-07)
 
