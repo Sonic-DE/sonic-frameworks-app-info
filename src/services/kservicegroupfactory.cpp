@@ -11,7 +11,7 @@
 #include "ksycocadict_p.h"
 #include "ksycocatype.h"
 
-#include "servicesdebug.h"
+#include <Sonic/Logging/Log>
 
 #include <QIODevice>
 
@@ -92,13 +92,13 @@ KServiceGroup *KServiceGroupFactory::createGroup(int offset, bool deep) const
     KSycocaType type;
     QDataStream *str = sycoca()->findEntry(offset, type);
     if (type != KST_KServiceGroup) {
-        qCWarning(SERVICES) << "KServiceGroupFactory: unexpected object entry in KSycoca database (type = " << int(type) << ")";
+        sonicWarning() << "KServiceGroupFactory: unexpected object entry in KSycoca database (type = " << int(type) << ")";
         return nullptr;
     }
 
     KServiceGroup *newEntry = new KServiceGroup(*str, offset, deep);
     if (!newEntry->isValid()) {
-        qCWarning(SERVICES) << "KServiceGroupFactory: corrupt object in KSycoca database!";
+        sonicWarning() << "KServiceGroupFactory: corrupt object in KSycoca database!";
         delete newEntry;
         newEntry = nullptr;
     }

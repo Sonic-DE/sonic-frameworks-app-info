@@ -32,9 +32,8 @@
 #include <QTemporaryDir>
 #include <QThread>
 
-#include <QDebug>
-#include <QLoggingCategory>
 #include <QMimeDatabase>
+#include <Sonic/Logging/Log>
 
 using namespace std::chrono_literals;
 using namespace Qt::StringLiterals;
@@ -70,7 +69,7 @@ void KServiceTest::initTestCase()
     QLocale::setDefault(QLocale(QStringLiteral("fr_FR")));
     m_hasNonCLocale = (setlocale(LC_ALL, nullptr) == QByteArray("fr_FR.utf8"));
     if (!m_hasNonCLocale) {
-        qDebug() << "Setting locale to fr_FR.utf8 failed";
+        sonicDebug() << "Setting locale to fr_FR.utf8 failed";
     }
 
     eraseProfiles();
@@ -90,7 +89,7 @@ void KServiceTest::initTestCase()
         const QString src = QFINDTESTDATA("org.kde.deleteme.desktop");
         QVERIFY(!src.isEmpty());
         QVERIFY2(QFile::copy(src, deleteMeApp), qPrintable(deleteMeApp));
-        qDebug() << "Created" << deleteMeApp;
+        sonicDebug() << "Created" << deleteMeApp;
         mustUpdateKSycoca = true;
     }
 
@@ -101,7 +100,7 @@ void KServiceTest::initTestCase()
         const QString src = QFINDTESTDATA("org.kde.faketestapp.desktop");
         QVERIFY(!src.isEmpty());
         QVERIFY2(QFile::copy(src, testApp), qPrintable(testApp));
-        qDebug() << "Created" << testApp;
+        sonicDebug() << "Created" << testApp;
         mustUpdateKSycoca = true;
     }
 
@@ -112,7 +111,7 @@ void KServiceTest::initTestCase()
         const QString src = QFINDTESTDATA("org.kde.otherfakeapp.desktop");
         QVERIFY(!src.isEmpty());
         QVERIFY2(QFile::copy(src, otherTestApp), qPrintable(otherTestApp));
-        qDebug() << "Created" << otherTestApp;
+        sonicDebug() << "Created" << otherTestApp;
         mustUpdateKSycoca = true;
     }
     // testnames.desktop
@@ -122,7 +121,7 @@ void KServiceTest::initTestCase()
         const QString src = QFINDTESTDATA("org.kde.testnames.desktop");
         QVERIFY(!src.isEmpty());
         QVERIFY2(QFile::copy(src, namesTestApp), qPrintable(namesTestApp));
-        qDebug() << "Created" << namesTestApp;
+        sonicDebug() << "Created" << namesTestApp;
         mustUpdateKSycoca = true;
     }
 
@@ -142,9 +141,9 @@ void KServiceTest::runKBuildSycoca(bool noincremental)
     KBuildSycoca builder;
     QVERIFY(builder.recreate(!noincremental));
     if (spy.isEmpty()) {
-        qDebug() << "waiting for signal";
+        sonicDebug() << "waiting for signal";
         QVERIFY(spy.wait(10000));
-        qDebug() << "got signal";
+        sonicDebug() << "got signal";
     }
 }
 
@@ -266,7 +265,7 @@ void KServiceTest::testProperty()
         group.writeEntry("X-Flatpak-RenamedFrom", "foo;bar;");
         group.writeEntry("Exec", "bla");
         group.writeEntry("X-GNOME-UsesNotifications", true);
-        qDebug() << "created" << fakeAppPath;
+        sonicDebug() << "created" << fakeAppPath;
     }
 
     KService::Ptr fakeApp = KService::serviceByDesktopName(QStringLiteral("org.kde.foo"));
@@ -296,7 +295,7 @@ void KServiceTest::testAllServices()
         const QString name = service->name();
         const QString entryPath = service->entryPath();
         if (entryPath.contains(QLatin1String{"fake"})) {
-            qDebug() << name << "entryPath=" << entryPath << "menuId=" << service->menuId();
+            sonicDebug() << name << "entryPath=" << entryPath << "menuId=" << service->menuId();
         }
         QVERIFY(!name.isEmpty());
         QVERIFY(!entryPath.isEmpty());
@@ -308,7 +307,7 @@ void KServiceTest::testAllServices()
         if (service->isApplication()) {
             const QString menuId = service->menuId();
             if (menuId.isEmpty()) {
-                qWarning("%s has an empty menuId!", qPrintable(entryPath));
+                sonicWarning() << entryPath << "has an empty menuId!";
             } else if (menuId == QLatin1String{"org.kde.faketestapp.desktop"}) {
                 foundTestApp = true;
             }
@@ -381,7 +380,7 @@ void KServiceTest::testServiceGroups()
 {
     KServiceGroup::Ptr root = KServiceGroup::root();
     QVERIFY(root);
-    qDebug() << root->groupEntries().count();
+    sonicDebug() << root->groupEntries().count();
 
     KServiceGroup::Ptr group = root;
     QVERIFY(group);
@@ -390,9 +389,9 @@ void KServiceTest::testServiceGroups()
                                                     false, // allow separators
                                                     true); // sort by generic name
 
-    qDebug() << list.count();
+    sonicDebug() << list.count();
     for (KServiceGroup::SPtr s : list) {
-        qDebug() << s->name() << s->entryPath();
+        sonicDebug() << s->name() << s->entryPath();
     }
 
     // No unit test here yet, but at least this can be valgrinded for errors.
@@ -464,7 +463,7 @@ void KServiceTest::testThreads()
 
     // process events (DBus, inotify...), until we get all expected signals
     QTRY_COMPARE_WITH_TIMEOUT(m_sycocaUpdateDone.loadRelaxed(), 1, 15000); // not using a bool, just to silence helgrind
-    qDebug() << "Joining all threads";
+    sonicDebug() << "Joining all threads";
     sync.waitForFinished();
 }
 

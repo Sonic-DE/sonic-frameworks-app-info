@@ -6,7 +6,7 @@
 */
 
 #include "kctimefactory_p.h"
-#include "sycocadebug.h"
+#include <Sonic/Logging/Log>
 #include <ksycoca.h>
 #include <ksycocatype.h>
 #include <ksycocautils_p.h>
@@ -39,7 +39,7 @@ void KCTimeDict::remove(const QString &path, const QByteArray &resource)
 
 void KCTimeDict::dump() const
 {
-    qCDebug(SYCOCA) << m_hash.keys();
+    sonicDebug() << m_hash.keys();
 }
 
 void KCTimeDict::load(QDataStream &str)

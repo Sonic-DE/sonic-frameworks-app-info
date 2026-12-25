@@ -23,12 +23,11 @@
 #include <KDesktopFile>
 #include <KShell>
 
-#include <QDebug>
 #include <QStandardPaths>
 
 #include "kservicefactory_p.h"
 #include "kserviceutil_p.h"
-#include "servicesdebug.h"
+#include <Sonic/Logging/Log>
 
 using namespace Qt::Literals;
 
@@ -71,10 +70,10 @@ void KServicePrivate::init(const KDesktopFile *config, KService *q)
 
     m_strType = entryMap.take(QStringLiteral("Type"));
     if (m_strType.isEmpty()) {
-        qCWarning(SERVICES) << "The desktop entry file" << entryPath << "does not have a \"Type=Application\" set.";
+        sonicWarning() << "The desktop entry file" << entryPath << "does not have a \"Type=Application\" set.";
         m_strType = QStringLiteral("Application");
     } else if (m_strType != QLatin1String("Application") && m_strType != QLatin1String("Service")) {
-        qCWarning(SERVICES) << "The desktop entry file" << entryPath << "has Type=" << m_strType << "instead of \"Application\" or \"Service\"";
+        sonicWarning() << "The desktop entry file" << entryPath << "has Type=" << m_strType << "instead of \"Application\" or \"Service\"";
         m_bValid = false;
         return;
     }
@@ -95,8 +94,8 @@ void KServicePrivate::init(const KDesktopFile *config, KService *q)
     const QStandardPaths::StandardLocation locationType = config->locationType();
 
     if ((m_strType == QLatin1String("Application")) && (locationType != QStandardPaths::ApplicationsLocation) && !absPath) {
-        qCWarning(SERVICES) << "The desktop entry file" << entryPath << "has Type=" << m_strType << "but is located under \""
-                            << QStandardPaths::displayName(locationType) << "\" instead of \"Applications\"";
+        sonicWarning() << "The desktop entry file" << entryPath << "has Type=" << m_strType << "but is located under \""
+                       << QStandardPaths::displayName(locationType) << "\" instead of \"Applications\"";
         m_bValid = false;
         return;
     }
@@ -146,7 +145,7 @@ void KServicePrivate::init(const KDesktopFile *config, KService *q)
     // Store all additional entries in the property map.
     // A QMap<QString,QString> would be easier for this but we can't
     // break BC, so we have to store it in m_mapProps.
-    //  qDebug("Path = %s", entryPath.toLatin1().constData());
+    //  sonicDebug() << "Path =" << entryPath;
     auto it = entryMap.constBegin();
     for (; it != entryMap.constEnd(); ++it) {
         const QString key = it.key();
@@ -158,7 +157,7 @@ void KServicePrivate::init(const KDesktopFile *config, KService *q)
 
         // do not store other translations like Name[fr]; kbuildsycoca will rerun if we change languages anyway
         if (!key.contains(QLatin1Char('['))) {
-            // qCDebug(SERVICES) << "  Key =" << key << " Data =" << it.value();
+            // sonicDebug() << "  Key =" << key << " Data =" << it.value();
             if (key == QLatin1String("X-Flatpak-RenamedFrom")) {
                 m_mapProps.insert(key, desktopGroup.readXdgListEntry(key));
             } else {
@@ -188,18 +187,18 @@ void KServicePrivate::parseActions(const KDesktopFile *config, KService *q)
         }
 
         if (!config->hasActionGroup(group)) {
-            qCWarning(SERVICES) << "The desktop file" << q->entryPath() << "references the action" << group << "but doesn't define it";
+            sonicWarning() << "The desktop file" << q->entryPath() << "references the action" << group << "but doesn't define it";
             continue;
         }
 
         const KConfigGroup cg = config->actionGroup(group);
         if (!cg.hasKey("Name")) {
-            qCWarning(SERVICES) << "The action" << group << "in the desktop file" << q->entryPath() << "has no Name key";
+            sonicWarning() << "The action" << group << "in the desktop file" << q->entryPath() << "has no Name key";
             continue;
         }
 
         if (!cg.hasKey("Exec") && !config->desktopGroup().readEntry("DBusActivatable", false)) {
-            qCWarning(SERVICES) << "The action" << group << "in the desktop file" << q->entryPath() << "has no Exec key and not D-Bus activatable";
+            sonicWarning() << "The action" << group << "in the desktop file" << q->entryPath() << "has no Exec key and not D-Bus activatable";
             continue;
         }
 
@@ -391,7 +390,7 @@ QVariant KServicePrivate::property(const QString &_name, QMetaType::Type t) cons
 
     auto it = m_mapProps.constFind(_name);
     if (it == m_mapProps.cend() || !it.value().isValid()) {
-        // qCDebug(SERVICES) << "Property not found " << _name;
+        // sonicDebug() << "Property not found " << _name;
         return QVariant(); // No property set.
     }
 

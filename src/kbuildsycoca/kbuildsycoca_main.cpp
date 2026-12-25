@@ -17,11 +17,12 @@
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDateTime>
-#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QStandardPaths>
+
+#include <Sonic/Logging/Logging>
 
 #include <qplatformdefs.h> // for unlink
 #ifdef Q_OS_WIN
@@ -82,6 +83,7 @@ void setCrashHandler()
 
 int main(int argc, char **argv)
 {
+    Sonic::Logging::install();
     QCoreApplication app(argc, argv);
 
     KLocalizedString::setApplicationDomain("kservice6");

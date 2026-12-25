@@ -8,10 +8,9 @@
 #include "kbuildservicegroupfactory_p.h"
 #include "ksycoca.h"
 #include "ksycocadict_p.h"
-#include "sycocadebug.h"
+#include <Sonic/Logging/Log>
 #include <kservicegroup_p.h>
 
-#include <QDebug>
 #include <QHash>
 #include <QIODevice>
 #include <assert.h>
@@ -29,7 +28,7 @@ KBuildServiceGroupFactory::~KBuildServiceGroupFactory()
 KServiceGroup *KBuildServiceGroupFactory::createEntry(const QString &) const
 {
     // Unused
-    qCWarning(SYCOCA) << "called!";
+    sonicWarning() << "called!";
     return nullptr;
 }
 
@@ -42,7 +41,7 @@ void KBuildServiceGroupFactory::addNewEntryTo(const QString &menuName, const KSe
     }
 
     if (!entry) {
-        qCWarning(SYCOCA) << "( " << menuName << ", " << newEntry->name() << " ): menu does not exists!";
+        sonicWarning() << "( " << menuName << ", " << newEntry->name() << " ): menu does not exists!";
         return;
     }
     entry->addEntry(KSycocaEntry::Ptr(newEntry));
@@ -52,7 +51,7 @@ KServiceGroup::Ptr KBuildServiceGroupFactory::addNew(const QString &menuName, co
 {
     KSycocaEntry::Ptr ptr = m_entryDict->value(menuName);
     if (ptr) {
-        qCWarning(SYCOCA) << "( " << menuName << ", " << file << " ): menu already exists!";
+        sonicWarning() << "( " << menuName << ", " << file << " ): menu already exists!";
         return KServiceGroup::Ptr(static_cast<KServiceGroup *>(ptr.data()));
     }
 
@@ -81,7 +80,7 @@ KServiceGroup::Ptr KBuildServiceGroupFactory::addNew(const QString &menuName, co
             parentEntry = KServiceGroup::Ptr(static_cast<KServiceGroup *>(ptr.data()));
         }
         if (!parentEntry) {
-            qCWarning(SYCOCA) << "( " << menuName << ", " << file << " ): parent menu does not exist!";
+            sonicWarning() << "( " << menuName << ", " << file << " ): parent menu does not exist!";
         } else {
             if (!isDeleted && !entry->isDeleted()) {
                 parentEntry->addEntry(KSycocaEntry::Ptr(entry));

@@ -11,9 +11,8 @@
 #include "ksycocaentry_p.h"
 #include "ksycocafactory_p.h"
 #include "ksycocatype.h"
-#include "sycocadebug.h"
+#include <Sonic/Logging/Log>
 
-#include <QDebug>
 #include <QHash>
 #include <QIODevice>
 #include <QThread>
@@ -62,8 +61,8 @@ KSycocaFactory::KSycocaFactory(KSycocaFactoryId factory_id, KSycoca *sycoca)
             d->m_sycocaDict = new KSycocaDict(str, d->m_sycocaDictOffset);
             saveOffset = str->device()->seek(saveOffset);
         } else {
-            qWarning() << "Could not find factory with id" << int(factory_id)
-                       << "in sycoca database, you must run kbuildsycoca first! Creating a fake stream to not crash.";
+            sonicWarning() << "Could not find factory with id" << int(factory_id)
+                           << "in sycoca database, you must run kbuildsycoca first! Creating a fake stream to not crash.";
             m_str = &d->m_fallbackStream;
             m_entryDict = new KSycocaEntryDict;
             d->m_sycocaDict = new KSycocaDict;
@@ -162,7 +161,7 @@ void KSycocaFactory::addEntry(const KSycocaEntry::Ptr &newEntry)
         // This can also happen with two .protocol files using the same protocol= entry.
         // If we didn't remove one here, we would end up asserting because save()
         // wasn't called on one of the entries.
-        // qDebug() << "removing" << oldEntry.data() << oldEntry->entryPath() << "because of" << newEntry->entryPath() << "they have the same storageId" <<
+        // sonicDebug() << "removing" << oldEntry.data() << oldEntry->entryPath() << "because of" << newEntry->entryPath() << "they have the same storageId" <<
         // newEntry->storageId();
         removeEntry(newEntry->storageId());
     }
@@ -202,7 +201,7 @@ KSycocaEntry::List KSycocaFactory::allEntries() const
     (*str) >> entryCount;
 
     if (entryCount < 0 || entryCount > 8192) { // mind that new accepts a size_t (unsigned) but we are dealing with an int here
-        qCWarning(SYCOCA) << QThread::currentThread() << "error detected in factory" << this << entryCount;
+        sonicWarning() << QThread::currentThread() << "error detected in factory" << this << entryCount;
         KSycoca::flagError();
         return list;
     }

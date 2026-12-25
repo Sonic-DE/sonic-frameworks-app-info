@@ -7,11 +7,11 @@
 
 #include <KConfigGroup>
 #include <KDesktopFile>
-#include <QDebug>
 #include <QProcess>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <Sonic/Logging/Log>
 #include <kbuildsycoca_p.h>
 #include <kservice.h>
 #include <kservicefactory_p.h>
@@ -123,9 +123,9 @@ void KSycocaTest::kBuildSycocaShouldEmitDatabaseChanged()
     QSignalSpy spy(KSycoca::self(), &KSycoca::databaseChanged);
 
     runKBuildSycoca(QProcessEnvironment::systemEnvironment());
-    qDebug() << "waiting for signal";
+    sonicDebug() << "waiting for signal";
     QVERIFY(spy.wait(20000));
-    qDebug() << "got signal";
+    sonicDebug() << "got signal";
     // Put it back for other tests
     createTestApp();
 }
@@ -142,8 +142,8 @@ void KSycocaTest::dirInFutureShouldRebuildSycocaOnce()
     utbuf.actime = tp.tv_sec;
     utbuf.modtime = tp.tv_sec + 60; // 60 second in the future
     QCOMPARE(utime(QFile::encodeName(path).constData(), &utbuf), 0);
-    qDebug("Time changed for %s", qPrintable(path));
-    qDebug() << QDateTime::currentDateTime() << QFileInfo(path).lastModified();
+    sonicDebug() << "Time changed for" << path;
+    sonicDebug() << QDateTime::currentDateTime() << QFileInfo(path).lastModified();
 #else
     QSKIP("This test requires utime");
 #endif
@@ -165,8 +165,8 @@ void KSycocaTest::dirInFutureShouldRebuildSycocaOnce()
 #ifdef Q_OS_UNIX
     utbuf.modtime = tp.tv_sec;
     QCOMPARE(utime(QFile::encodeName(path).constData(), &utbuf), 0);
-    qDebug("Time changed back for %s", qPrintable(path));
-    qDebug() << QDateTime::currentDateTime() << QFileInfo(path).lastModified();
+    sonicDebug() << "Time changed back for" << path;
+    sonicDebug() << QDateTime::currentDateTime() << QFileInfo(path).lastModified();
 #endif
 }
 
@@ -186,24 +186,24 @@ void KSycocaTest::dirTimestampShouldBeCheckedRecursively()
     utbuf.actime = tp.tv_sec;
     utbuf.modtime = tp.tv_sec + 60; // 60 second in the future
     QCOMPARE(utime(QFile::encodeName(path).constData(), &utbuf), 0);
-    qDebug("Time changed for %s", qPrintable(path));
-    qDebug() << QDateTime::currentDateTime() << QFileInfo(path).lastModified();
+    sonicDebug() << "Time changed for" << path;
+    sonicDebug() << QDateTime::currentDateTime() << QFileInfo(path).lastModified();
 #endif
 
     ksycoca_ms_between_checks = 0;
     QTest::qWait(s_waitDelay);
 
-    qDebug() << "Waited 1s, calling ensureCacheValid (should rebuild)";
+    sonicDebug() << "Waited 1s, calling ensureCacheValid (should rebuild)";
     KSycoca::self()->ensureCacheValid();
     const QDateTime newTimestamp = QFileInfo(KSycoca::absoluteFilePath()).lastModified();
     if (newTimestamp <= oldTimestamp) {
-        qWarning() << "oldTimestamp=" << oldTimestamp << "newTimestamp=" << newTimestamp;
+        sonicWarning() << "oldTimestamp=" << oldTimestamp << "newTimestamp=" << newTimestamp;
     }
     QVERIFY(newTimestamp > oldTimestamp);
 
     QTest::qWait(s_waitDelay);
 
-    qDebug() << "Waited 1s, calling ensureCacheValid (should not rebuild)";
+    sonicDebug() << "Waited 1s, calling ensureCacheValid (should not rebuild)";
     KSycoca::self()->ensureCacheValid();
     const QDateTime againTimestamp = QFileInfo(KSycoca::absoluteFilePath()).lastModified();
     QCOMPARE(againTimestamp, newTimestamp); // same mtime, it didn't get rebuilt
@@ -235,14 +235,14 @@ void KSycocaTest::recursiveCheckShouldIgnoreLinksGoingUp()
     utbuf.actime = tp.tv_sec;
     utbuf.modtime = tp.tv_sec + 60; // 60 second in the future
     QCOMPARE(utime(QFile::encodeName(path).constData(), &utbuf), 0);
-    qDebug("Time changed for %s", qPrintable(path));
-    qDebug() << QDateTime::currentDateTime() << QFileInfo(path).lastModified();
+    sonicDebug() << "Time changed for" << path;
+    sonicDebug() << QDateTime::currentDateTime() << QFileInfo(path).lastModified();
 #endif
 
     ksycoca_ms_between_checks = 0;
     QTest::qWait(s_waitDelay);
 
-    qDebug() << "Waited 1s, calling ensureCacheValid (should not rebuild)";
+    sonicDebug() << "Waited 1s, calling ensureCacheValid (should not rebuild)";
     KSycoca::self()->ensureCacheValid();
     const QDateTime againTimestamp = QFileInfo(KSycoca::absoluteFilePath()).lastModified();
     QCOMPARE(againTimestamp, oldTimestamp); // same mtime, it didn't get rebuilt
@@ -301,7 +301,7 @@ void KSycocaTest::extraFileInFutureShouldRebuildSycocaOnce()
     QVERIFY(f.open(QIODevice::WriteOnly));
     auto beginning = f.fileTime(QFileDevice::FileModificationTime);
     auto newdate = beginning.addSecs(60);
-    qDebug() << "Time changed for " << newdate << path;
+    sonicDebug() << "Time changed for " << newdate << path;
     QVERIFY(f.setFileTime(newdate, QFileDevice::FileModificationTime));
 
     ksycoca_ms_between_checks = 0;

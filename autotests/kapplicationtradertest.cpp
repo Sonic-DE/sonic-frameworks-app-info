@@ -25,9 +25,8 @@
 #include <QStandardPaths>
 #include <QThread>
 
-#include <QDebug>
-#include <QLoggingCategory>
 #include <QMimeDatabase>
+#include <Sonic/Logging/Log>
 
 enum class ExpectedResult {
     NoResults,
@@ -86,7 +85,7 @@ void KApplicationTraderTest::initTestCase()
     setlocale(LC_ALL, "fr_FR.utf8");
     bool hasNonCLocale = (setlocale(LC_ALL, nullptr) == QByteArray("fr_FR.utf8"));
     if (!hasNonCLocale) {
-        qDebug() << "Setting locale to fr_FR.utf8 failed";
+        sonicDebug() << "Setting locale to fr_FR.utf8 failed";
     }
 
     // Ensure no leftovers from other tests
@@ -129,7 +128,7 @@ static bool offerListHasService(const KService::List &offers, const QString &ent
     for (const auto &service : offers) {
         if (service->entryPath() == entryPath) {
             if (found) { // should be there only once
-                qWarning("ERROR: %s was found twice in the list", qPrintable(entryPath));
+                sonicWarning() << "ERROR:" << entryPath << "was found twice in the list";
                 return false; // make test fail
             }
             found = true;
@@ -143,14 +142,14 @@ void KApplicationTraderTest::checkResult(const KService::List &offers, ExpectedR
     switch (expectedResult) {
     case ExpectedResult::NoResults:
         if (!offers.isEmpty()) {
-            qWarning() << "Got" << offers.count() << "unexpected results, including" << offers.at(0)->entryPath();
+            sonicWarning() << "Got" << offers.count() << "unexpected results, including" << offers.at(0)->entryPath();
         }
         QCOMPARE(offers.count(), 0);
         break;
     case ExpectedResult::FakeApplicationOnly:
         if (offers.count() != 1) {
             for (const auto &service : offers) {
-                qWarning() << "    " << service->entryPath();
+                sonicWarning() << "    " << service->entryPath();
             }
         }
         QCOMPARE(offers.count(), 1);
@@ -159,7 +158,7 @@ void KApplicationTraderTest::checkResult(const KService::List &offers, ExpectedR
     case ExpectedResult::FakeSchemeHandlerOnly:
         if (offers.count() != 1) {
             for (const auto &service : offers) {
-                qWarning() << "    " << service->entryPath();
+                sonicWarning() << "    " << service->entryPath();
             }
         }
         QCOMPARE(offers.count(), 1);
@@ -168,9 +167,9 @@ void KApplicationTraderTest::checkResult(const KService::List &offers, ExpectedR
     case ExpectedResult::FakeApplicationAndOthers:
         QVERIFY(!offers.isEmpty());
         if (!offerListHasService(offers, m_fakeApplication)) {
-            qWarning() << m_fakeApplication << "not found. Here's what we have:";
+            sonicWarning() << m_fakeApplication << "not found. Here's what we have:";
             for (const auto &service : offers) {
-                qWarning() << "    " << service->entryPath();
+                sonicWarning() << "    " << service->entryPath();
             }
         }
         QVERIFY(offerListHasService(offers, m_fakeApplication));

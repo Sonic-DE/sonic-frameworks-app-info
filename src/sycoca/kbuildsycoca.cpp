@@ -10,8 +10,8 @@
 #include "ksycoca_p.h"
 #include "ksycocaresourcelist_p.h"
 #include "ksycocautils_p.h"
-#include "sycocadebug.h"
 #include "vfolder_menu_p.h"
+#include <Sonic/Logging/Log>
 
 #include "kbuildmimetypefactory_p.h"
 #include "kbuildservicefactory_p.h"
@@ -19,7 +19,6 @@
 #include "kctimefactory_p.h"
 #include <QDataStream>
 #include <QDateTime>
-#include <QDebug>
 #include <QDir>
 #include <QDirIterator>
 #include <QEventLoop>
@@ -70,7 +69,7 @@ KSycocaEntry::Ptr KBuildSycoca::createEntry(KSycocaFactory *currentFactory, cons
     if (!timeStamp) {
         timeStamp = calcResourceHash(m_resourceSubdir, file);
         if (!timeStamp) { // file disappeared meanwhile
-            qCDebug(SYCOCA) << "Couldn't generate timeStamp. Has the file disappeared?";
+            sonicDebug() << "Couldn't generate timeStamp. Has the file disappeared?";
             return {};
         }
     }
@@ -79,7 +78,7 @@ KSycocaEntry::Ptr KBuildSycoca::createEntry(KSycocaFactory *currentFactory, cons
         Q_ASSERT(m_ctimeDict);
         quint32 oldTimestamp = m_ctimeDict->ctime(file, m_resource);
         if (file.contains(QLatin1String("fake"))) {
-            qCDebug(SYCOCA) << "m_ctimeDict->ctime(" << file << ") = " << oldTimestamp << "compared with" << timeStamp;
+            sonicDebug() << "m_ctimeDict->ctime(" << file << ") = " << oldTimestamp << "compared with" << timeStamp;
         }
 
         if (timeStamp && (timeStamp == oldTimestamp)) {
@@ -93,16 +92,16 @@ KSycocaEntry::Ptr KBuildSycoca::createEntry(KSycocaFactory *currentFactory, cons
             // after all files have been processed, it means
             // some files were removed since last time
             if (file.contains(QLatin1String("fake"))) {
-                qCDebug(SYCOCA) << "reusing (and removing) old entry for:" << file << "entry=" << entry;
+                sonicDebug() << "reusing (and removing) old entry for:" << file << "entry=" << entry;
             }
             m_ctimeDict->remove(file, m_resource);
         } else if (oldTimestamp) {
             m_changed = true;
             m_ctimeDict->remove(file, m_resource);
-            qCDebug(SYCOCA) << "modified:" << file;
+            sonicDebug() << "modified:" << file;
         } else {
             m_changed = true;
-            qCDebug(SYCOCA) << "new:" << file;
+            sonicDebug() << "new:" << file;
         }
     }
     m_ctimeFactory->dict()->addCTime(file, m_resource, timeStamp);
@@ -113,7 +112,7 @@ KSycocaEntry::Ptr KBuildSycoca::createEntry(KSycocaFactory *currentFactory, cons
     if (entry && entry->isValid()) {
         return entry;
     }
-    qCDebug(SYCOCA) << "No valid entry created for" << file;
+    sonicDebug() << "No valid entry created for" << file;
     return KSycocaEntry::Ptr();
 }
 
@@ -143,7 +142,7 @@ bool KBuildSycoca::build()
         if (m_allEntries) { // incremental build
             for (const KSycocaEntry::Ptr &entry : std::as_const((*m_allEntries).at(i++))) {
                 // if (entry->entryPath().contains("fake"))
-                //    qCDebug(SYCOCA) << "inserting into entryDict:" << entry->entryPath() << entry;
+                //    sonicDebug() << "inserting into entryDict:" << entry->entryPath() << entry;
                 entryDict->insert(entry->entryPath(), entry);
             }
         }
@@ -193,7 +192,7 @@ bool KBuildSycoca::build()
 
         QSet<QString> relFiles;
         const QStringList dirs = QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, m_resourceSubdir, QStandardPaths::LocateDirectory);
-        qCDebug(SYCOCA) << "Looking for subdir" << m_resourceSubdir << "=>" << dirs;
+        sonicDebug() << "Looking for subdir" << m_resourceSubdir << "=>" << dirs;
         for (const QString &dir : dirs) {
             QDirIterator it(dir, QDirIterator::Subdirectories | QDirIterator::FollowSymlinks);
             while (it.hasNext()) {
@@ -272,7 +271,7 @@ bool KBuildSycoca::build()
     }
 
     if (m_ctimeDict && !m_ctimeDict->isEmpty()) {
-        qCDebug(SYCOCA) << "Still in time dict:";
+        sonicDebug() << "Still in time dict:";
         m_ctimeDict->dump();
     }
 
@@ -344,20 +343,20 @@ bool KBuildSycoca::recreate(bool incremental)
 {
     QFileInfo fi(KSycoca::absoluteFilePath());
     if (!QDir().mkpath(fi.absolutePath())) {
-        qCWarning(SYCOCA) << "Couldn't create" << fi.absolutePath();
+        sonicWarning() << "Couldn't create" << fi.absolutePath();
         return false;
     }
     QString path(fi.absoluteFilePath());
 
     QLockFile lockFile(path + QLatin1String(".lock"));
     if (!lockFile.tryLock()) {
-        qCDebug(SYCOCA) << "Waiting for already running" << KBUILDSYCOCA_EXENAME << "to finish.";
+        sonicDebug() << "Waiting for already running" << KBUILDSYCOCA_EXENAME << "to finish.";
         if (!lockFile.lock()) {
-            qCWarning(SYCOCA) << "Couldn't lock" << path + QLatin1String(".lock");
+            sonicWarning() << "Couldn't lock" << path + QLatin1String(".lock");
             return false;
         }
         if (!needsRebuild()) {
-            // qCDebug(SYCOCA) << "Up-to-date, skipping.";
+            // sonicDebug() << "Up-to-date, skipping.";
             return true;
         }
     }
@@ -368,7 +367,7 @@ bool KBuildSycoca::recreate(bool incremental)
     m_allEntries = nullptr;
     m_ctimeDict = nullptr;
     if (incremental && checkGlobalHeader()) {
-        qCDebug(SYCOCA) << "Reusing existing ksycoca";
+        sonicDebug() << "Reusing existing ksycoca";
         KSycoca *oldSycoca = KSycoca::self();
         m_allEntries = new KSycocaEntryListList;
         m_ctimeDict = new KCTimeDict;
@@ -391,7 +390,7 @@ bool KBuildSycoca::recreate(bool incremental)
         openedOK = database.open(QIODevice::WriteOnly);
     }
     if (!openedOK) {
-        qCWarning(SYCOCA) << "ERROR creating database" << path << ":" << database.errorString();
+        sonicWarning() << "ERROR creating database" << path << ":" << database.errorString();
         return false;
     }
 
@@ -399,7 +398,7 @@ bool KBuildSycoca::recreate(bool incremental)
     str->setVersion(QDataStream::Qt_5_3);
 
     m_newTimestamp = QDateTime::currentMSecsSinceEpoch();
-    qCDebug(SYCOCA).nospace() << "Recreating ksycoca file (" << path << ", version " << KSycoca::version() << ")";
+    sonicDebug().nospace() << "Recreating ksycoca file (" << path << ", version " << KSycoca::version() << ")";
 
     KBuildMimeTypeFactory *buildMimeTypeFactory = new KBuildMimeTypeFactory(this);
     d->m_mimeTypeFactory = buildMimeTypeFactory;
@@ -425,7 +424,7 @@ bool KBuildSycoca::recreate(bool incremental)
                 int ret;
                 ret = fchown(database.handle(), uid, gid);
                 if (ret < 0) {
-                    qCWarning(SYCOCA) << "ERROR changing ownership of database" << database.fileName() << strerror(errno);
+                    sonicWarning() << "ERROR changing ownership of database" << database.fileName() << strerror(errno);
                     return false;
                 }
             }
@@ -433,7 +432,7 @@ bool KBuildSycoca::recreate(bool incremental)
 #endif
 
         if (!database.commit()) {
-            qCWarning(SYCOCA) << "ERROR writing database" << database.fileName() << database.errorString();
+            sonicWarning() << "ERROR writing database" << database.fileName() << database.errorString();
             return false;
         }
     } else {
@@ -443,7 +442,7 @@ bool KBuildSycoca::recreate(bool incremental)
         if (m_menuTest) {
             return true;
         }
-        qCDebug(SYCOCA) << "Database is up to date";
+        sonicDebug() << "Database is up to date";
     }
 
 #ifndef QT_NO_SHAREDMEMORY
@@ -506,7 +505,7 @@ void KBuildSycoca::save(QDataStream *str)
     }
 
     // Here so that it's the last debug message
-    qCDebug(SYCOCA) << "Saving";
+    sonicDebug() << "Saving";
 
     // Write factory data....
     lst = *factories();
@@ -617,10 +616,10 @@ quint32 KBuildSycoca::calcResourceHash(const QString &resourceSubDir, const QStr
     ) {
         if (files.isEmpty()) {
             // This can happen if the file was deleted between directory listing and the above locateAll
-            qCDebug(SYCOCA) << "File not found anymore:" << filename << " -- probably deleted meanwhile";
+            sonicDebug() << "File not found anymore:" << filename << " -- probably deleted meanwhile";
         } else {
             // This can happen if the file was deleted between locateAll and QFileInfo
-            qCDebug(SYCOCA) << "File(s) found but not readable (or disappeared meanwhile)" << files;
+            sonicDebug() << "File(s) found but not readable (or disappeared meanwhile)" << files;
         }
     }
     return hash;

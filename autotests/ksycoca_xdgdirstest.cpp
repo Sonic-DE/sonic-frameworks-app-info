@@ -7,10 +7,10 @@
 
 #include <KConfigGroup>
 #include <KDesktopFile>
-#include <QDebug>
 #include <QProcess>
 #include <QTemporaryDir>
 #include <QTest>
+#include <Sonic/Logging/Log>
 #include <kservice.h>
 #include <kservicefactory_p.h>
 #include <ksycoca.h>
@@ -90,7 +90,7 @@ void KSycocaXdgDirsTest::testOtherAppDir()
     group.writeEntry("Type", "Application");
     group.writeEntry("Exec", "kded5");
     group.writeEntry("Name", "Test App Other");
-    qDebug() << "Just created" << testAppOther;
+    sonicDebug() << "Just created" << testAppOther;
     file.sync();
 
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
@@ -101,7 +101,7 @@ void KSycocaXdgDirsTest::testOtherAppDir()
     const KService::List lst = KService::allServices();
     QVERIFY(!lst.isEmpty());
     for (const KService::Ptr &serv : lst) {
-        qDebug() << serv->entryPath() << serv->storageId() /*<< serv->desktopEntryName()*/;
+        sonicDebug() << serv->entryPath() << serv->storageId() /*<< serv->desktopEntryName()*/;
     }
 #endif
 

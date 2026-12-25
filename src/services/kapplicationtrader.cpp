@@ -12,7 +12,7 @@
 #include "kservicefactory_p.h"
 #include "ksycoca.h"
 #include "ksycoca_p.h"
-#include "servicesdebug.h"
+#include <Sonic/Logging/Log>
 
 #include <QDir>
 #include <QDirListing>
@@ -31,7 +31,7 @@ static KService::List mimeTypeSycocaServiceOffers(const QString &mimeType)
     QString mime = db.mimeTypeForName(mimeType).name();
     if (mime.isEmpty()) {
         if (!mimeType.startsWith(QLatin1String("x-scheme-handler/"))) { // don't warn for unknown scheme handler mimetypes
-            qCWarning(SERVICES) << "KApplicationTrader: mimeType" << mimeType << "not found";
+            sonicWarning() << "KApplicationTrader: mimeType" << mimeType << "not found";
             return lst; // empty
         }
         mime = mimeType;
@@ -41,7 +41,7 @@ static KService::List mimeTypeSycocaServiceOffers(const QString &mimeType)
     const int offset = factory->entryOffset(mime);
     if (!offset) {
         if (!mimeType.startsWith(QLatin1String("x-scheme-handler/"))) { // don't warn for unknown scheme handler mimetypes
-            qCWarning(SERVICES) << "KApplicationTrader: mimeType" << mimeType << "not found";
+            sonicWarning() << "KApplicationTrader: mimeType" << mimeType << "not found";
         }
         return lst; // empty
     }
@@ -74,7 +74,7 @@ KService::List KApplicationTrader::query(FilterFunc filterFunc)
 
     applyFilter(lst, filterFunc, true); // true = filter out service with NotShowIn=KDE or equivalent
 
-    qCDebug(SERVICES) << "query returning" << lst.count() << "offers";
+    sonicDebug() << "query returning" << lst.count() << "offers";
     return lst;
 }
 
@@ -85,7 +85,7 @@ KService::List KApplicationTrader::queryByMimeType(const QString &mimeType, Filt
 
     applyFilter(lst, filterFunc, false); // false = allow NotShowIn=KDE services listed in mimeapps.list
 
-    qCDebug(SERVICES) << "query for mimeType" << mimeType << "returning" << lst.count() << "offers";
+    sonicDebug() << "query for mimeType" << mimeType << "returning" << lst.count() << "offers";
     return lst;
 }
 
@@ -166,7 +166,7 @@ KService::List KApplicationTrader::queryByIntent(const QString &intent, const QS
 
     // fallback for when we don't have intent caches
     if (intentCacheFiles.isEmpty()) {
-        qCWarning(SERVICES) << "Querying Intents but no intent.cache present, this is going to be slow!";
+        sonicWarning() << "Querying Intents but no intent.cache present, this is going to be slow!";
         const auto searchDirs = QStandardPaths::standardLocations(QStandardPaths::ApplicationsLocation);
         for (const auto &searchDir : searchDirs) {
             for (const auto &entry : QDirListing(searchDir, {u"*.desktop"_s}, QDirListing::IteratorFlag::FilesOnly)) {
@@ -294,7 +294,7 @@ void KApplicationTrader::setPreferredServiceForIntentOnCurrentPlatform(const QSt
     if (!list.isEmpty()) {
         setPreferredServiceForIntent(list.front() + "-intentapps.list"_L1, intent, service, scope);
     } else {
-        qCWarning(SERVICES) << "Cannot determine current desktop for saving intent preferences!" << desktops;
+        sonicWarning() << "Cannot determine current desktop for saving intent preferences!" << desktops;
         setPreferredServiceForIntent(intent, service, scope);
     }
 }

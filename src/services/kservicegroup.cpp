@@ -11,9 +11,9 @@
 #include "kservicegroup_p.h"
 #include "kservicegroupfactory_p.h"
 #include "ksycoca_p.h"
-#include "servicesdebug.h"
 #include <KConfigGroup>
 #include <KDesktopFile>
+#include <Sonic/Logging/Log>
 #include <ksycoca.h>
 
 KServiceGroup::KServiceGroup(const QString &name)
@@ -621,7 +621,7 @@ void KServiceGroupPrivate::parseAttribute(const QString &item,
         }
         inlineValue = _inlineValue;
     } else {
-        qCDebug(SERVICES) << "This attribute is not supported:" << item;
+        sonicDebug() << "This attribute is not supported:" << item;
     }
 }
 

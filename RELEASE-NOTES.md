@@ -4,6 +4,7 @@ Sonic Frameworks App Info helps SonicDE find your installed apps and decide whic
 
 ## Unreleased
 
+- App and file type lookups now log their messages the way the rest of SonicDE does, and rebuilding the app list keeps its own log file.
 - Behind the scenes: a build warning is fixed.
 
 ## 6.31.0.1 (2026-11-10)

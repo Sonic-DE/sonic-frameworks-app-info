@@ -7,12 +7,11 @@
 
 #include "kbuildsycocainterface_p.h"
 #include "kservicefactory_p.h"
-#include "sycocadebug.h"
 #include "vfolder_menu_p.h"
+#include <Sonic/Logging/Log>
 
 #include <kservice.h>
 
-#include <QDebug>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -28,7 +27,7 @@ static void foldNode(QDomElement &docElem, QDomElement &e, QMap<QString, QDomEle
     }
     auto it = dupeList.find(s);
     if (it != dupeList.end()) {
-        // qCDebug(SYCOCA) << e.tagName() << "and" << s << "requires combining!";
+        // sonicDebug() << e.tagName() << "and" << s << "requires combining!";
 
         docElem.removeChild(*it);
         dupeList.erase(it);
@@ -48,7 +47,7 @@ static void replaceNode(QDomElement &docElem, QDomNode &node, const QStringList 
     QDomNode next = node.nextSibling();
     docElem.removeChild(node);
     node = next;
-    //   qCDebug(SYCOCA) << "Next tag = " << n.toElement().tagName();
+    //   sonicDebug() << "Next tag = " << n.toElement().tagName();
 }
 
 void VFolderMenu::registerFile(const QString &file)
@@ -442,7 +441,7 @@ QDomDocument VFolderMenu::loadDoc()
     }
     QFile file(m_docInfo.path);
     if (!file.open(QIODevice::ReadOnly)) {
-        qCWarning(SYCOCA) << "Could not open " << m_docInfo.path;
+        sonicWarning() << "Could not open " << m_docInfo.path;
         return doc;
     }
     if (file.size() == 0) {
@@ -450,8 +449,8 @@ QDomDocument VFolderMenu::loadDoc()
     }
     const auto result = doc.setContent(&file);
     if (!result) {
-        qCWarning(SYCOCA) << "Parse error in " << m_docInfo.path << ", line " << result.errorLine << ", col " << result.errorColumn << ": "
-                          << result.errorMessage;
+        sonicWarning() << "Parse error in " << m_docInfo.path << ", line " << result.errorLine << ", col " << result.errorColumn << ": "
+                       << result.errorMessage;
         file.close();
         return doc;
     }
@@ -469,7 +468,7 @@ QDomDocument VFolderMenu::loadDoc()
 
 void VFolderMenu::mergeFile(QDomElement &parent, const QDomNode &mergeHere)
 {
-    // qCDebug(SYCOCA) << m_docInfo.path;
+    // sonicDebug() << m_docInfo.path;
     QDomDocument doc = loadDoc();
 
     QDomElement docElem = doc.documentElement();
@@ -507,7 +506,7 @@ void VFolderMenu::mergeMenus(QDomElement &docElem, QString &name)
     while (!n.isNull()) {
         QDomElement e = n.toElement(); // try to convert the node to an element.
         if (e.isNull()) {
-            // qCDebug(SYCOCA) << "Empty node";
+            // sonicDebug() << "Empty node";
         } else if (e.tagName() == QLatin1String("DefaultAppDirs")) {
             // Replace with m_defaultAppDirs
             replaceNode(docElem, n, m_defaultAppDirs, QStringLiteral("AppDir"));
@@ -666,11 +665,11 @@ void VFolderMenu::pushDocInfo(const QString &fileName, const QString &baseDir)
 
     m_docInfo.path = locateMenuFile(fileName);
     if (m_docInfo.path.isEmpty()) {
-        qCDebug(SYCOCA) << fileName << "not found in" << m_allDirectories << "falling back to built-in file";
+        sonicDebug() << fileName << "not found in" << m_allDirectories << "falling back to built-in file";
         m_docInfo.path = u":/org.kde.kservice/fallback-applications.menu"_s;
         return;
     }
-    qCDebug(SYCOCA) << "Found menu file" << m_docInfo.path;
+    sonicDebug() << "Found menu file" << m_docInfo.path;
     int i;
     i = baseName.lastIndexOf(QLatin1Char('/'));
     if (i > 0) {
@@ -791,7 +790,7 @@ void VFolderMenu::loadMenu(const QString &fileName)
     popDocInfo();
 
     if (m_doc.isNull()) {
-        qCWarning(SYCOCA) << "Load error (" << m_docInfo.path << ")";
+        sonicWarning() << "Load error (" << m_docInfo.path << ")";
         return;
     }
 
@@ -891,7 +890,7 @@ void VFolderMenu::processCondition(QDomElement &domElem, QHash<QString, KService
         FOR_ALL_APPLICATIONS_END
     } else if (domElem.tagName() == QLatin1String("Filename")) {
         const QString filename = domElem.text();
-        // qCDebug(SYCOCA) << "Adding file" << filename;
+        // sonicDebug() << "Adding file" << filename;
         KService::Ptr s = findApplication(filename);
         if (s) {
             items.insert(filename, s);
@@ -901,7 +900,7 @@ void VFolderMenu::processCondition(QDomElement &domElem, QHash<QString, KService
 
 void VFolderMenu::loadApplications(const QString &dir, const QString &prefix)
 {
-    qCDebug(SYCOCA) << "Looking up applications under" << dir;
+    sonicDebug() << "Looking up applications under" << dir;
 
     QDirIterator it(dir);
     while (it.hasNext()) {
@@ -922,7 +921,7 @@ void VFolderMenu::loadApplications(const QString &dir, const QString &prefix)
             KService::Ptr service = m_kbuildsycocaInterface->createService(fi.absoluteFilePath());
 #ifndef NDEBUG
             if (fn.contains(QLatin1String("fake"))) {
-                qCDebug(SYCOCA) << "createService" << fi.absoluteFilePath() << "returned" << (service ? "valid service" : "NULL SERVICE");
+                sonicDebug() << "createService" << fi.absoluteFilePath() << "returned" << (service ? "valid service" : "NULL SERVICE");
             }
 #endif
             if (service) {
@@ -934,7 +933,7 @@ void VFolderMenu::loadApplications(const QString &dir, const QString &prefix)
 
 void VFolderMenu::processLegacyDir(const QString &dir, const QString &relDir, const QString &prefix)
 {
-    // qCDebug(SYCOCA).nospace() << "processLegacyDir(" << dir << ", " << relDir << ", " << prefix << ")";
+    // sonicDebug().nospace() << "processLegacyDir(" << dir << ", " << relDir << ", " << prefix << ")";
 
     QHash<QString, KService::Ptr> items;
     QDirIterator it(dir);
@@ -1044,7 +1043,7 @@ void VFolderMenu::processMenu(QDomElement &docElem, int pass)
             }
         }
         if (directoryFile.isEmpty()) {
-            // qCDebug(SYCOCA) << "Menu" << name << "does not specify a directory file.";
+            // sonicDebug() << "Menu" << name << "does not specify a directory file.";
         }
 
         // Override previous directoryFile iff available
@@ -1198,7 +1197,7 @@ void VFolderMenu::processMenu(QDomElement &docElem, int pass)
                     }
                     n2 = n2.nextSibling();
                 }
-                // qCDebug(SYCOCA) << "Moving" << orig << "to" << dest;
+                // sonicDebug() << "Moving" << orig << "to" << dest;
                 if (!orig.isEmpty() && !dest.isEmpty()) {
                     SubMenu *menu = takeSubMenu(m_currentMenu, orig);
                     if (menu) {
@@ -1231,7 +1230,7 @@ static QString parseAttribute(const QDomElement &e)
         } else if (str == QLatin1String("false")) {
             option = QStringLiteral("NME ");
         } else {
-            // qCDebug(SYCOCA)<<" Error in parsing show_empty attribute :"<<str;
+            // sonicDebug()<<" Error in parsing show_empty attribute :"<<str;
         }
     }
     const QString INLINE = QStringLiteral("inline");
@@ -1242,7 +1241,7 @@ static QString parseAttribute(const QDomElement &e)
         } else if (str == QLatin1String("false")) {
             option += QLatin1String("NI ");
         } else {
-            qCDebug(SYCOCA) << " Error in parsing inline attribute :" << str;
+            sonicDebug() << " Error in parsing inline attribute :" << str;
         }
     }
     if (e.hasAttribute(QStringLiteral("inline_limit"))) {
@@ -1259,7 +1258,7 @@ static QString parseAttribute(const QDomElement &e)
         } else if (str == QLatin1String("false")) {
             option += QLatin1String("NIH ");
         } else {
-            qCDebug(SYCOCA) << " Error in parsing of inline_header attribute :" << str;
+            sonicDebug() << " Error in parsing of inline_header attribute :" << str;
         }
     }
     if (e.hasAttribute(QStringLiteral("inline_alias")) && e.attribute(QStringLiteral("inline_alias")) == QLatin1String("true")) {
@@ -1269,7 +1268,7 @@ static QString parseAttribute(const QDomElement &e)
         } else if (str == QLatin1String("false")) {
             option += QLatin1String("NIA");
         } else {
-            qCDebug(SYCOCA) << " Error in parsing inline_alias attribute :" << str;
+            sonicDebug() << " Error in parsing inline_alias attribute :" << str;
         }
     }
     if (!option.isEmpty()) {
@@ -1321,8 +1320,8 @@ QStringList VFolderMenu::parseLayoutNode(const QDomElement &docElem) const
 
     if (!mergeTagExists) {
         if (!layout.isEmpty()) {
-            qCWarning(SYCOCA) << "The menu spec file (" << m_docInfo.path
-                              << ") contains a Layout or DefaultLayout tag without the mandatory Merge tag inside. Please fix it.";
+            sonicWarning() << "The menu spec file (" << m_docInfo.path
+                           << ") contains a Layout or DefaultLayout tag without the mandatory Merge tag inside. Please fix it.";
         }
 
         layout.append(QStringLiteral(":M"));

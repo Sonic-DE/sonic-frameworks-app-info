@@ -12,10 +12,9 @@
 #include "ksycoca.h"
 
 #include "ksycocadict_p.h"
-#include "sycocadebug.h"
 #include <KDesktopFile>
+#include <Sonic/Logging/Log>
 
-#include <QDebug>
 #include <QDir>
 #include <QMimeDatabase>
 
@@ -61,29 +60,29 @@ KSycocaEntry *KBuildServiceFactory::createEntry(const QString &file) const
 
     // Is it a .desktop file?
     if (name.endsWith(QLatin1String(".desktop"))) {
-        qCDebug(SYCOCA) << file;
+        sonicDebug() << file;
 
         Q_ASSERT(QDir::isAbsolutePath(file));
         KService *serv = new KService(file);
 
-        qCDebug(SYCOCA) << "Creating KService from" << file << "entryPath=" << serv->entryPath();
+        sonicDebug() << "Creating KService from" << file << "entryPath=" << serv->entryPath();
         // Note that the menuId will be set by the vfolder_menu.cpp code just after
         // createEntry returns.
 
         if (serv->isValid() && !serv->isDeleted()) {
-            qCDebug(SYCOCA) << "Creating KService from" << file << "entryPath=" << serv->entryPath() << "storageId=" << serv->storageId();
+            sonicDebug() << "Creating KService from" << file << "entryPath=" << serv->entryPath() << "storageId=" << serv->storageId();
             return serv;
         } else {
             if (!serv->isDeleted()) {
-                qCWarning(SYCOCA) << "Invalid Service : " << file;
+                sonicWarning() << "Invalid Service : " << file;
             } else {
-                qCDebug(SYCOCA) << "Deleted/Hidden Service:" << file;
+                sonicDebug() << "Deleted/Hidden Service:" << file;
             }
             delete serv;
             return nullptr;
         }
     } // TODO else if a Windows application,  new KService(name, exec, icon)
-    qCDebug(SYCOCA) << "Unsupported file type" << file;
+    sonicDebug() << "Unsupported file type" << file;
     return nullptr;
 }
 
@@ -155,7 +154,7 @@ void KBuildServiceFactory::collectInheritedServices(const QString &mimeTypeName,
             if (!m_offerHash.hasRemovedOffer(mimeTypeName, serviceOffer.service())) {
                 KServiceOffer offer(serviceOffer);
                 offer.setMimeTypeInheritanceLevel(offer.mimeTypeInheritanceLevel() + 1);
-                // qCDebug(SYCOCA) << "INHERITANCE: Adding service" << (*itserv).service()->entryPath() << "to" << mimeTypeName << "mimeTypeInheritanceLevel="
+                // sonicDebug() << "INHERITANCE: Adding service" << (*itserv).service()->entryPath() << "to" << mimeTypeName << "mimeTypeInheritanceLevel="
                 // << mimeTypeInheritanceLevel;
                 m_offerHash.addServiceOffer(mimeTypeName, offer);
             }
@@ -196,7 +195,7 @@ void KBuildServiceFactory::postProcessServices()
         }
 
         const QString relName = service->entryPath();
-        // qCDebug(SYCOCA) << "adding service" << service.data() << "isApp=" << service->isApplication() << "menuId=" << service->menuId() << "name=" << name <<
+        // sonicDebug() << "adding service" << service.data() << "isApp=" << service->isApplication() << "menuId=" << service->menuId() << "name=" << name <<
         // "relName=" << relName;
         m_relNameDict->add(relName, entry);
         m_relNameMemoryHash.insert(relName, service); // for KMimeAssociations
@@ -238,7 +237,7 @@ void KBuildServiceFactory::populateServiceTypes()
                     m_mimeTypeFactory->createFakeMimeType(mimeName);
                     m_offerHash.addServiceOffer(mimeName, offer);
                 } else {
-                    qCDebug(SYCOCA) << service->entryPath() << "specifies undefined MIME type/servicetype" << mimeName;
+                    sonicDebug() << service->entryPath() << "specifies undefined MIME type/servicetype" << mimeName;
                     // technically we could call addServiceOffer here, 'mime' isn't used. But it
                     // would be useless, since we have no MIME type entry where to write the offers offset.
                     continue;
@@ -252,14 +251,14 @@ void KBuildServiceFactory::populateServiceTypes()
                     if (mimeName != otherType && mime.inherits(otherType)) {
                         // But don't skip aliases (they got resolved into mime.name() already, but don't let two aliases cancel out)
                         if (db.mimeTypeForName(otherType).name() != mime.name()) {
-                            // qCDebug(SYCOCA) << "Skipping" << mime.name() << "because of" << otherType << "(canonical" << db.mimeTypeForName(otherType) <<
+                            // sonicDebug() << "Skipping" << mime.name() << "because of" << otherType << "(canonical" << db.mimeTypeForName(otherType) <<
                             // ") while parsing" << service->entryPath();
                             shouldAdd = false;
                         }
                     }
                 }
                 if (shouldAdd) {
-                    // qCDebug(SYCOCA) << "Adding service" << service->entryPath() << "to" << mime.name();
+                    // sonicDebug() << "Adding service" << service->entryPath() << "to" << mime.name();
                     m_offerHash.addServiceOffer(mime.name(), offer); // mime.name() so that we resolve aliases
                 }
             }
@@ -297,9 +296,9 @@ void KBuildServiceFactory::populateServiceTypes()
             offersOffset += offerEntrySize * numOffers;
         } else {
             if (stName.isEmpty()) {
-                qCDebug(SYCOCA) << "Empty service type";
+                sonicDebug() << "Empty service type";
             } else {
-                qCWarning(SYCOCA) << "Service type not found:" << stName;
+                sonicWarning() << "Service type not found:" << stName;
             }
         }
     }
@@ -308,7 +307,7 @@ void KBuildServiceFactory::populateServiceTypes()
 void KBuildServiceFactory::saveOfferList(QDataStream &str)
 {
     m_offerListOffset = str.device()->pos();
-    // qCDebug(SYCOCA) << "Saving offer list at offset" << m_offerListOffset;
+    // sonicDebug() << "Saving offer list at offset" << m_offerListOffset;
 
     const auto &offerHash = m_offerHash.serviceTypeData();
     auto it = offerHash.constBegin();
@@ -326,12 +325,12 @@ void KBuildServiceFactory::saveOfferList(QDataStream &str)
             // Q_ASSERT(str.device()->pos() == entry->serviceOffersOffset() + m_offerListOffset);
         }
         if (offset == -1) {
-            qCDebug(SYCOCA) << "Didn't find servicetype or MIME type" << stName;
+            sonicDebug() << "Didn't find servicetype or MIME type" << stName;
             continue;
         }
 
         for (const auto &offer : std::as_const(offers)) {
-            // qCDebug(SYCOCA) << stName << ": writing offer" << offer.service()->desktopEntryName() << offset << offer.service()->offset() << "in sycoca at
+            // sonicDebug() << stName << ": writing offer" << offer.service()->desktopEntryName() << offset << offer.service()->offset() << "in sycoca at
             // pos" << str.device()->pos();
             Q_ASSERT(offer.service()->offset() != 0);
 

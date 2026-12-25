@@ -6,14 +6,13 @@
 */
 
 #include "kmimeassociations_p.h"
-#include "sycocadebug.h"
 #include <KConfig>
 #include <KConfigGroup>
-#include <QDebug>
 #include <QFile>
 #include <QFileInfo>
 #include <QMimeDatabase>
 #include <QStandardPaths>
+#include <Sonic/Logging/Log>
 #include <kservice.h>
 #include <kservicefactory_p.h>
 
@@ -79,7 +78,7 @@ void KMimeAssociations::parseAllMimeAppsList()
     auto it = files.crbegin();
     auto endIt = files.crend();
     for (; it != endIt; ++it) {
-        // qDebug() << "Parsing" << mimeappsFile;
+        // sonicDebug() << "Parsing" << mimeappsFile;
         parseMimeAppsList(*it, basePreference);
         basePreference += 50;
     }
@@ -112,15 +111,15 @@ void KMimeAssociations::parseAddedAssociations(const KConfigGroup &group, const 
         const QStringList services = group.readXdgListEntry(mimeName);
         const QString resolvedMimeName = mimeName.startsWith(QLatin1String("x-scheme-handler/")) ? mimeName : db.mimeTypeForName(mimeName).name();
         if (resolvedMimeName.isEmpty()) {
-            qCDebug(SYCOCA) << file << "specifies unknown MIME type" << mimeName << "in" << group.name();
+            sonicDebug() << file << "specifies unknown MIME type" << mimeName << "in" << group.name();
         } else {
             int pref = basePreference;
             for (const QString &service : services) {
                 KService::Ptr pService = m_serviceFactory->findServiceByStorageId(service);
                 if (!pService) {
-                    qCDebug(SYCOCA) << file << "specifies unknown service" << service << "in" << group.name();
+                    sonicDebug() << file << "specifies unknown service" << service << "in" << group.name();
                 } else {
-                    // qDebug() << "adding mime" << resolvedMimeName << "to service" << pService->entryPath() << "pref=" << pref;
+                    // sonicDebug() << "adding mime" << resolvedMimeName << "to service" << pService->entryPath() << "pref=" << pref;
                     m_offerHash.addServiceOffer(resolvedMimeName, KServiceOffer(pService, pref, 0));
                     --pref;
                 }
@@ -137,9 +136,9 @@ void KMimeAssociations::parseRemovedAssociations(const KConfigGroup &group, cons
         for (const QString &service : services) {
             KService::Ptr pService = m_serviceFactory->findServiceByStorageId(service);
             if (!pService) {
-                qDebug(SYCOCA) << file << "specifies unknown service" << service << "in" << group.name();
+                sonicDebug() << file << "specifies unknown service" << service << "in" << group.name();
             } else {
-                // qDebug() << "removing mime" << mime << "from service" << pService.data() << pService->entryPath();
+                // sonicDebug() << "removing mime" << mime << "from service" << pService.data() << pService->entryPath();
                 m_offerHash.removeServiceOffer(mime, pService);
             }
         }
@@ -149,7 +148,7 @@ void KMimeAssociations::parseRemovedAssociations(const KConfigGroup &group, cons
 void KOfferHash::addServiceOffer(const QString &serviceType, const KServiceOffer &offer)
 {
     KService::Ptr service = offer.service();
-    // qDebug() << "Adding" << service->entryPath() << "to" << serviceType << offer.preference();
+    // sonicDebug() << "Adding" << service->entryPath() << "to" << serviceType << offer.preference();
     ServiceTypeOffersData &data = m_serviceTypeData[serviceType]; // find or create
     QList<KServiceOffer> &offers = data.offers;
     QSet<KService::Ptr> &offerSet = data.offerSet;
@@ -159,7 +158,7 @@ void KOfferHash::addServiceOffer(const QString &serviceType, const KServiceOffer
     } else {
         const int initPref = offer.preference();
         const int level = offer.mimeTypeInheritanceLevel();
-        // qDebug() << service->entryPath() << "already in" << serviceType;
+        // sonicDebug() << service->entryPath() << "already in" << serviceType;
         // This happens when mimeapps.list mentions a service (to make it preferred),
         // and when the service is reachable via several parent MIME types.
         // Keep the highest preference and the shortest inheritance distance.

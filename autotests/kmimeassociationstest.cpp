@@ -10,7 +10,6 @@
 #include "setupxdgdirs.h"
 #include <KConfigGroup>
 #include <KDesktopFile>
-#include <QDebug>
 #include <QDir>
 #include <QMimeDatabase>
 #include <QMimeType>
@@ -18,6 +17,7 @@
 #include <QTemporaryDir>
 #include <QTemporaryFile>
 #include <QTest>
+#include <Sonic/Logging/Log>
 #include <kapplicationtrader.h>
 #include <kbuildsycoca_p.h>
 #include <kservicefactory_p.h>
@@ -46,13 +46,13 @@ public:
 
     KService::Ptr findServiceByMenuId(const QString &name) override
     {
-        // qDebug() << name;
+        // sonicDebug() << name;
         KService::Ptr result = m_cache.value(name);
         if (!result) {
             result = KServiceFactory::findServiceByMenuId(name);
             m_cache.insert(name, result);
         }
-        // qDebug() << name << result.data();
+        // sonicDebug() << name << result.data();
         return result;
     }
     KService::Ptr findServiceByDesktopPath(const QString &name) override
@@ -85,16 +85,16 @@ static bool offerListHasService(const KService::List &offers, const QString &ent
     for (const KService::Ptr &serv : offers) {
         if (serv->entryPath() == realPath) {
             if (found) { // should be there only once
-                qWarning("ERROR: %s was found twice in the list", qPrintable(realPath));
+                sonicWarning() << "ERROR:" << realPath << "was found twice in the list";
                 return false; // make test fail
             }
             found = true;
         }
     }
     if (!found && expected) {
-        qWarning() << "ERROR:" << realPath << "not found in offer list. Here's the full list:";
+        sonicWarning() << "ERROR:" << realPath << "not found in offer list. Here's the full list:";
         for (const KService::Ptr &serv : offers) {
-            qDebug() << serv->entryPath();
+            sonicDebug() << serv->entryPath();
         }
     }
     return found;
@@ -210,7 +210,7 @@ private Q_SLOTS:
         const KService::List lst = KService::allServices();
         QVERIFY(!lst.isEmpty());
         for (const KService::Ptr &serv : lst) {
-            qDebug() << serv->entryPath() << serv->storageId() /*<< serv->desktopEntryName()*/;
+            sonicDebug() << serv->entryPath() << serv->storageId() /*<< serv->desktopEntryName()*/;
         }
 #endif
 
@@ -304,9 +304,9 @@ private Q_SLOTS:
             for (const QString &service : it.value()) {
                 KService::Ptr serv = KService::serviceByStorageId(service);
                 if (serv && !offersContains(offers, serv)) {
-                    qDebug() << "expected offer" << serv->entryPath() << "not in offers for" << mime << ":";
+                    sonicDebug() << "expected offer" << serv->entryPath() << "not in offers for" << mime << ":";
                     for (const KServiceOffer &offer : offers) {
-                        qDebug() << offer.service()->storageId();
+                        sonicDebug() << offer.service()->storageId();
                     }
                     QFAIL("offer does not have servicetype");
                 }
@@ -319,7 +319,7 @@ private Q_SLOTS:
             for (const QString &service : it.value()) {
                 KService::Ptr serv = KService::serviceByStorageId(service);
                 if (serv && offersContains(offers, serv)) {
-                    // qDebug() << serv.data() << serv->entryPath() << "does not have" << mime;
+                    // sonicDebug() << serv.data() << serv->entryPath() << "does not have" << mime;
                     QFAIL("offer should not have servicetype");
                 }
             }
@@ -370,7 +370,7 @@ private Q_SLOTS:
         if (KService::serviceByStorageId(QStringLiteral("firefox.desktop"))) {
             textHtmlApps.append(QStringLiteral("firefox.desktop"));
         }
-        qDebug() << assembleOffers(offers);
+        sonicDebug() << assembleOffers(offers);
         QCOMPARE(assembleOffers(offers), textHtmlApps);
 
         offers = offerHash.offersFor(QStringLiteral("image/png"));
@@ -394,14 +394,14 @@ private Q_SLOTS:
             const KService::List offers = KApplicationTrader::queryByMimeType(mime);
             const QStringList offerIds = assembleServices(offers, it.value().count());
             if (offerIds != it.value()) {
-                qDebug() << "offers for" << mime << ":";
+                sonicDebug() << "offers for" << mime << ":";
                 for (int i = 0; i < offers.count(); ++i) {
-                    qDebug() << "   " << i << ":" << offers[i]->storageId();
+                    sonicDebug() << "   " << i << ":" << offers[i]->storageId();
                 }
-                qDebug() << " Expected:" << it.value();
+                sonicDebug() << " Expected:" << it.value();
                 const QStringList expectedPreferredServices = it.value();
                 for (int i = 0; i < expectedPreferredServices.count(); ++i) {
-                    qDebug() << mime << i << expectedPreferredServices[i];
+                    sonicDebug() << mime << i << expectedPreferredServices[i];
                     // QCOMPARE(expectedPreferredServices[i], offers[i]->storageId());
                 }
             }
@@ -611,7 +611,7 @@ private:
             QMutableStringListIterator serv_it(it.value());
             while (serv_it.hasNext()) {
                 if (!KService::serviceByStorageId(serv_it.next())) {
-                    // qDebug() << "removing non-existing entry" << serv_it.value();
+                    // sonicDebug() << "removing non-existing entry" << serv_it.value();
                     serv_it.remove();
                 }
             }

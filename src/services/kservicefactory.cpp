@@ -10,10 +10,10 @@
 #include "ksycoca.h"
 #include "ksycocadict_p.h"
 #include "ksycocatype.h"
-#include "servicesdebug.h"
 #include <QDir>
 #include <QFile>
 #include <QScopedValueRollback>
+#include <Sonic/Logging/Log>
 
 extern int servicesDebugArea();
 
@@ -29,9 +29,8 @@ KServiceFactory::KServiceFactory(KSycoca *db)
     // The inner call would thrash the state of the outer call causing impossibly difficult to debug state corruption.
     thread_local bool inside = false;
     if (inside) {
-        qFatal(
-            "Recursive call detected in KServiceFactory. This is not allowed and indicates a bug in KSycoca/KServiceFactory. Please report this on "
-            "bugs.kde.org.");
+        sonicFatal() << "Recursive call detected in KServiceFactory. This is not allowed and indicates a bug in KSycoca/KServiceFactory. Please report this on "
+                        "bugs.kde.org.";
     }
     QScopedValueRollback guard(inside, true);
 
@@ -42,7 +41,7 @@ KServiceFactory::KServiceFactory(KSycoca *db)
     if (!sycoca()->isBuilding()) {
         QDataStream *str = stream();
         if (!str) {
-            qWarning() << "Could not open sycoca database, you must run kbuildsycoca first!";
+            sonicWarning() << "Could not open sycoca database, you must run kbuildsycoca first!";
             return;
         }
         // Read Header
@@ -134,13 +133,13 @@ KService::Ptr KServiceFactory::findServiceByDesktopPath(const QString &_name)
 
     int offset = m_relNameDict->find_string(_name);
     if (!offset) {
-        // qCDebug(SERVICES) << "findServiceByDesktopPath:" << _name << "not found";
+        // sonicDebug() << "findServiceByDesktopPath:" << _name << "not found";
         return KService::Ptr(); // Not found
     }
 
     KService::Ptr newService(createEntry(offset));
     if (!newService) {
-        qCDebug(SERVICES) << "createEntry failed!";
+        sonicDebug() << "createEntry failed!";
     }
     // Check whether the dictionary was right
     // It's ok that it's wrong, for the case where we're looking up an unknown service,
@@ -213,12 +212,12 @@ KService *KServiceFactory::createEntry(int offset) const
     KSycocaType type;
     QDataStream *str = sycoca()->findEntry(offset, type);
     if (type != KST_KService) {
-        qCWarning(SERVICES) << "KServiceFactory: unexpected object entry in KSycoca database (type=" << int(type) << ")";
+        sonicWarning() << "KServiceFactory: unexpected object entry in KSycoca database (type=" << int(type) << ")";
         return nullptr;
     }
     KService *newEntry = new KService(*str, offset);
     if (!newEntry->isValid()) {
-        qCWarning(SERVICES) << "KServiceFactory: corrupt object in KSycoca database!";
+        sonicWarning() << "KServiceFactory: corrupt object in KSycoca database!";
         delete newEntry;
         newEntry = nullptr;
     }

@@ -8,12 +8,12 @@
 #include <QSignalSpy>
 #include <QTest>
 
-#include <QDebug>
 #include <QFile>
 #include <QMimeDatabase>
 #include <QStandardPaths>
 #include <QThread>
 #include <QTimer>
+#include <Sonic/Logging/Log>
 #include <kbuildsycoca_p.h>
 
 #include <KConfig>
@@ -51,7 +51,7 @@ public:
 public Q_SLOTS:
     void work()
     {
-        // qDebug() << QThread::currentThread() << "working...";
+        // sonicDebug() << QThread::currentThread() << "working...";
 
         QMimeDatabase db;
         const QList<QMimeType> allMimeTypes = db.allMimeTypes();
@@ -64,7 +64,7 @@ public Q_SLOTS:
             Q_ASSERT(service->isType(KST_KService));
             const QString name = service->name();
             const QString entryPath = service->entryPath();
-            // qDebug() << name << "entryPath=" << entryPath << "menuId=" << service->menuId();
+            // sonicDebug() << name << "entryPath=" << entryPath << "menuId=" << service->menuId();
             Q_ASSERT(!name.isEmpty());
             Q_ASSERT(!entryPath.isEmpty());
 
@@ -73,7 +73,7 @@ public Q_SLOTS:
                 if (entryPath == QLatin1String{"threadfakeservice.desktop"} && s_fakeServiceDeleted) { // ok, it got deleted meanwhile
                     continue;
                 }
-                qWarning() << entryPath << "is gone!";
+                sonicWarning() << entryPath << "is gone!";
             }
             Q_ASSERT(lookedupService); // not null
             QCOMPARE(lookedupService->entryPath(), entryPath);
@@ -81,7 +81,7 @@ public Q_SLOTS:
             if (service->isApplication()) {
                 const QString menuId = service->menuId();
                 if (menuId.isEmpty()) {
-                    qWarning("%s has an empty menuId!", qPrintable(entryPath));
+                    sonicWarning() << entryPath << "has an empty menuId!";
                 }
                 Q_ASSERT(!menuId.isEmpty());
                 lookedupService = KService::serviceByMenuId(menuId);
@@ -89,7 +89,7 @@ public Q_SLOTS:
                     if (menuId == QLatin1String{"threadfakeservice"} && s_fakeServiceDeleted) { // ok, it got deleted meanwhile
                         continue;
                     }
-                    qWarning() << menuId << "is gone!";
+                    sonicWarning() << menuId << "is gone!";
                 }
                 Q_ASSERT(lookedupService); // not null
                 QCOMPARE(lookedupService->menuId(), menuId);
@@ -172,7 +172,7 @@ private Q_SLOTS:
     }
     void slotFinish()
     {
-        qDebug() << "Terminating";
+        sonicDebug() << "Terminating";
         for (int i = 0; i < threads.size(); i++) {
             threads[i]->stop();
         }
@@ -195,9 +195,9 @@ static void runKBuildSycoca()
 
     KBuildSycoca builder;
     QVERIFY(builder.recreate());
-    qDebug() << "waiting for signal";
+    sonicDebug() << "waiting for signal";
     QVERIFY(spy.wait(20000));
-    qDebug() << "got signal";
+    sonicDebug() << "got signal";
 }
 
 void KSycocaThreadTest::initTestCase()
@@ -208,14 +208,14 @@ void KSycocaThreadTest::initTestCase()
 
     createFakeService();
 
-    qDebug() << "Created org.kde.testapp, running kbuilsycoca";
+    sonicDebug() << "Created org.kde.testapp, running kbuilsycoca";
     runKBuildSycoca();
     // Process the event
     int count = 0;
     while (!KService::serviceByDesktopName(QStringLiteral("org.kde.testapp"))) {
         qApp->processEvents();
         if (++count == 20) {
-            qFatal("sycoca doesn't have org.kde.testapp.desktop");
+            sonicFatal() << "sycoca doesn't have org.kde.testapp.desktop";
         }
     }
 }
@@ -243,7 +243,7 @@ static void waitUntilAfter(const QDateTime &ctime)
         }
     }
     // if (totalWait > 0)
-    qDebug() << "Waited" << totalWait << "ms so that now" << now.toString(Qt::ISODate) << "is >" << ctime.toString(Qt::ISODate);
+    sonicDebug() << "Waited" << totalWait << "ms so that now" << now.toString(Qt::ISODate) << "is >" << ctime.toString(Qt::ISODate);
 }
 
 void KSycocaThreadTest::testCreateService()
@@ -254,7 +254,7 @@ void KSycocaThreadTest::testCreateService()
 
     createFakeService();
     QVERIFY(QFile::exists(fakeAppDesktopFile()));
-    qDebug() << "executing kbuildsycoca (1)";
+    sonicDebug() << "executing kbuildsycoca (1)";
     runKBuildSycoca();
 
     QTRY_VERIFY(KService::serviceByDesktopName(QStringLiteral("org.kde.testapp")));
@@ -267,7 +267,7 @@ void KSycocaThreadTest::deleteFakeService()
 {
     s_fakeServiceDeleted = 1;
 
-    qDebug() << "now deleting the fake service";
+    sonicDebug() << "now deleting the fake service";
     KService::Ptr fakeService = KService::serviceByDesktopName(QStringLiteral("org.kde.testapp"));
     QVERIFY(fakeService);
     const QString servPath = fakeAppDesktopFile();
@@ -277,7 +277,7 @@ void KSycocaThreadTest::deleteFakeService()
 
     QVERIFY(spy.isValid());
 
-    qDebug() << "executing kbuildsycoca (2)";
+    sonicDebug() << "executing kbuildsycoca (2)";
     runKBuildSycoca();
 
     QCOMPARE(spy.count(), 1);

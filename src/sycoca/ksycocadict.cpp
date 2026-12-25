@@ -8,7 +8,7 @@
 #include "ksycoca.h"
 #include "ksycocadict_p.h"
 #include "ksycocaentry.h"
-#include "sycocadebug.h"
+#include <Sonic/Logging/Log>
 #include <kservice.h>
 
 #include <QBitArray>
@@ -118,7 +118,7 @@ void KSycocaDict::remove(const QString &key)
     if (it != d->m_stringentries.end()) {
         d->m_stringentries.erase(it);
     } else {
-        qCDebug(SYCOCA) << "key not found:" << key;
+        sonicDebug() << "key not found:" << key;
     }
 }
 
@@ -126,10 +126,10 @@ int KSycocaDict::find_string(const QString &key) const
 {
     Q_ASSERT(d);
 
-    // qCDebug(SYCOCA) << QString("KSycocaDict::find_string(%1)").arg(key);
+    // sonicDebug() << QString("KSycocaDict::find_string(%1)").arg(key);
     qint32 offset = d->offsetForKey(key);
 
-    // qCDebug(SYCOCA) << QString("offset is %1").arg(offset,8,16);
+    // sonicDebug() << QString("offset is %1").arg(offset,8,16);
     if (offset == 0) {
         return 0;
     }
@@ -142,7 +142,7 @@ int KSycocaDict::find_string(const QString &key) const
     offset = -offset;
 
     d->stream->device()->seek(offset);
-    // qCDebug(SYCOCA) << QString("Looking up duplicate list at %1").arg(offset,8,16);
+    // sonicDebug() << QString("Looking up duplicate list at %1").arg(offset,8,16);
 
     while (true) {
         (*d->stream) >> offset;
@@ -151,12 +151,12 @@ int KSycocaDict::find_string(const QString &key) const
         }
         QString dupkey;
         (*d->stream) >> dupkey;
-        // qCDebug(SYCOCA) << QString(">> %1 %2").arg(offset,8,16).arg(dupkey);
+        // sonicDebug() << QString(">> %1 %2").arg(offset,8,16).arg(dupkey);
         if (dupkey == key) {
             return offset;
         }
     }
-    // qCDebug(SYCOCA) << "Not found!";
+    // sonicDebug() << "Not found!";
 
     return 0;
 }
@@ -178,7 +178,7 @@ QList<int> KSycocaDict::findMultiString(const QString &key) const
     offset = -offset;
 
     d->stream->device()->seek(offset);
-    // qCDebug(SYCOCA) << QString("Looking up duplicate list at %1").arg(offset,8,16);
+    // sonicDebug() << QString("Looking up duplicate list at %1").arg(offset,8,16);
 
     while (true) {
         (*d->stream) >> offset;
@@ -187,7 +187,7 @@ QList<int> KSycocaDict::findMultiString(const QString &key) const
         }
         QString dupkey;
         (*d->stream) >> dupkey;
-        // qCDebug(SYCOCA) << QString(">> %1 %2").arg(offset,8,16).arg(dupkey);
+        // sonicDebug() << QString(">> %1 %2").arg(offset,8,16).arg(dupkey);
         if (dupkey == key) {
             offsetList.append(offset);
         }
@@ -322,12 +322,12 @@ void KSycocaDict::save(QDataStream &str)
 
     d->offset = str.device()->pos();
 
-    // qCDebug(SYCOCA) << "KSycocaDict:" << count() << "entries.";
+    // sonicDebug() << "KSycocaDict:" << count() << "entries.";
 
-    // qCDebug(SYCOCA) << "Calculating hash keys..";
+    // sonicDebug() << "Calculating hash keys..";
 
     int maxLength = 0;
-    // qCDebug(SYCOCA) << "Finding maximum string length";
+    // sonicDebug() << "Finding maximum string length";
     for (auto &entryPtr : d->m_stringentries) {
         entryPtr->hash = 0;
         if (entryPtr->length > maxLength) {
@@ -335,7 +335,7 @@ void KSycocaDict::save(QDataStream &str)
         }
     }
 
-    // qCDebug(SYCOCA) << "Max string length=" << maxLength << "existing hashList=" << d->hashList;
+    // sonicDebug() << "Max string length=" << maxLength << "existing hashList=" << d->hashList;
 
     // use "almost prime" number for sz (to calculate diversity) and later
     // for the table size of big tables
@@ -398,7 +398,7 @@ void KSycocaDict::save(QDataStream &str)
         if (maxDiv <= lastDiv) {
             break;
         }
-        // qCDebug(SYCOCA) << "Max Div=" << maxDiv << "at pos" << maxPos;
+        // sonicDebug() << "Max Div=" << maxDiv << "at pos" << maxPos;
         lastDiv = maxDiv;
         addDiversity(&(d->m_stringentries), maxPos);
         d->hashList.append(maxPos);
@@ -411,7 +411,7 @@ void KSycocaDict::save(QDataStream &str)
 
     d->hashTableSize = sz;
 
-    // qCDebug(SYCOCA) << "hashTableSize=" << sz << "hashList=" << d->hashList << "oldvec=" << oldvec;
+    // sonicDebug() << "hashTableSize=" << sz << "hashList=" << d->hashList << "oldvec=" << oldvec;
 
     struct hashtable_entry {
         string_entry *entry;
@@ -421,15 +421,15 @@ void KSycocaDict::save(QDataStream &str)
 
     hashtable_entry *hashTable = new hashtable_entry[sz];
 
-    // qCDebug(SYCOCA) << "Clearing hashtable...";
+    // sonicDebug() << "Clearing hashtable...";
     for (unsigned int i = 0; i < sz; i++) {
         hashTable[i].entry = nullptr;
         hashTable[i].duplicates = nullptr;
     }
 
-    // qCDebug(SYCOCA) << "Filling hashtable...";
+    // sonicDebug() << "Filling hashtable...";
     for (const auto &entryPtr : d->m_stringentries) {
-        // qCDebug(SYCOCA) << "entry keyStr=" << entry->keyStr << entry->payload.data() << entry->payload->entryPath();
+        // sonicDebug() << "entry keyStr=" << entry->keyStr << entry->payload.data() << entry->payload->entryPath();
         const int hash = entryPtr->hash % sz;
         if (!hashTable[hash].entry) {
             // First entry
@@ -449,14 +449,14 @@ void KSycocaDict::save(QDataStream &str)
     str << d->hashList;
 
     d->offset = str.device()->pos(); // d->offset points to start of hashTable
-    // qCDebug(SYCOCA) << QString("Start of Hash Table, offset = %1").arg(d->offset,8,16);
+    // sonicDebug() << QString("Start of Hash Table, offset = %1").arg(d->offset,8,16);
 
     // Write the hashtable + the duplicates twice.
     // The duplicates are after the normal hashtable, but the offset of each
     // duplicate entry is written into the normal hashtable.
     for (int pass = 1; pass <= 2; pass++) {
         str.device()->seek(d->offset);
-        // qCDebug(SYCOCA) << QString("Writing hash table (pass #%1)").arg(pass);
+        // sonicDebug() << QString("Writing hash table (pass #%1)").arg(pass);
         for (uint i = 0; i < d->hashTableSize; i++) {
             qint32 tmpid;
             if (!hashTable[i].entry) {
@@ -467,26 +467,26 @@ void KSycocaDict::save(QDataStream &str)
                 tmpid = -hashTable[i].duplicate_offset; // Negative ID
             }
             str << tmpid;
-            // qCDebug(SYCOCA) << QString("Hash table : %1").arg(tmpid,8,16);
+            // sonicDebug() << QString("Hash table : %1").arg(tmpid,8,16);
         }
-        // qCDebug(SYCOCA) << QString("End of Hash Table, offset = %1").arg(str.device()->at(),8,16);
+        // sonicDebug() << QString("End of Hash Table, offset = %1").arg(str.device()->at(),8,16);
 
-        // qCDebug(SYCOCA) << QString("Writing duplicate lists (pass #%1)").arg(pass);
+        // sonicDebug() << QString("Writing duplicate lists (pass #%1)").arg(pass);
         for (uint i = 0; i < d->hashTableSize; i++) {
             const QList<string_entry *> *dups = hashTable[i].duplicates;
             if (dups) {
                 hashTable[i].duplicate_offset = str.device()->pos();
 
-                /*qCDebug(SYCOCA) << QString("Duplicate lists: Offset = %1 list_size = %2") .arg(hashTable[i].duplicate_offset,8,16).arg(dups->count());
+                /*sonicDebug() << QString("Duplicate lists: Offset = %1 list_size = %2") .arg(hashTable[i].duplicate_offset,8,16).arg(dups->count());
                  */
                 for (string_entry *dup : std::as_const(*dups)) {
                     const qint32 offset = dup->payload->offset();
                     if (!offset) {
                         const QString storageId = dup->payload->storageId();
-                        qCDebug(SYCOCA) << "about to assert! dict=" << this << "storageId=" << storageId << dup->payload.data();
+                        sonicDebug() << "about to assert! dict=" << this << "storageId=" << storageId << dup->payload.data();
                         if (dup->payload->isType(KST_KService)) {
                             KService::Ptr service(static_cast<KService *>(dup->payload.data()));
-                            qCDebug(SYCOCA) << service->storageId() << service->entryPath();
+                            sonicDebug() << service->storageId() << service->entryPath();
                         }
                         // save() must have been called on the entry
                         Q_ASSERT_X(offset,
@@ -501,10 +501,10 @@ void KSycocaDict::save(QDataStream &str)
                 str << qint32(0); // End of list marker (0)
             }
         }
-        // qCDebug(SYCOCA) << QString("End of Dict, offset = %1").arg(str.device()->at(),8,16);
+        // sonicDebug() << QString("End of Dict, offset = %1").arg(str.device()->at(),8,16);
     }
 
-    // qCDebug(SYCOCA) << "Cleaning up hash table.";
+    // sonicDebug() << "Cleaning up hash table.";
     for (uint i = 0; i < d->hashTableSize; i++) {
         delete hashTable[i].duplicates;
     }
@@ -514,7 +514,7 @@ void KSycocaDict::save(QDataStream &str)
 qint32 KSycocaDictPrivate::offsetForKey(const QString &key) const
 {
     if (!stream || !offset) {
-        qCWarning(SYCOCA) << "No ksycoca database available! Tried running" << KBUILDSYCOCA_EXENAME << "?";
+        sonicWarning() << "No ksycoca database available! Tried running" << KBUILDSYCOCA_EXENAME << "?";
         return 0;
     }
 
@@ -524,10 +524,10 @@ qint32 KSycocaDictPrivate::offsetForKey(const QString &key) const
 
     // Read hash-table data
     const uint hash = hashKey(key) % hashTableSize;
-    // qCDebug(SYCOCA) << "hash is" << hash;
+    // sonicDebug() << "hash is" << hash;
 
     const qint64 off = offset + sizeof(qint32) * hash;
-    // qCDebug(SYCOCA) << QString("off is %1").arg(off,8,16);
+    // sonicDebug() << QString("off is %1").arg(off,8,16);
     stream->device()->seek(off);
 
     qint32 retOffset;

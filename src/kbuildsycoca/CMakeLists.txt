@@ -15,5 +15,6 @@ target_link_libraries(kbuildsycoca6
    KF6::CoreAddons # KAboutData
    KF6::I18n
    Qt6::Xml
+   Sonic::Logging
 )
 install(TARGETS kbuildsycoca6 ${KF_INSTALL_TARGETS_DEFAULT_ARGS} )

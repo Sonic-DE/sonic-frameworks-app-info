@@ -13,10 +13,10 @@
 #include "ksycocafactory_p.h"
 #include "ksycocatype.h"
 #include "ksycocautils_p.h"
-#include "sycocadebug.h"
 #include <KConfigGroup>
 #include <KSandbox>
 #include <KSharedConfig>
+#include <Sonic/Logging/Log>
 
 #include <QCoreApplication>
 #include <QDataStream>
@@ -113,7 +113,7 @@ void KSycocaPrivate::setStrategyFromString(const QString &strategy)
     } else if (strategy == QLatin1String("sharedmem")) {
         m_sycocaStrategy = StrategyMemFile;
     } else if (!strategy.isEmpty()) {
-        qCWarning(SYCOCA) << "Unknown sycoca strategy:" << strategy;
+        sonicWarning() << "Unknown sycoca strategy:" << strategy;
     }
 }
 
@@ -133,7 +133,7 @@ bool KSycocaPrivate::tryMmap()
     /* POSIX mandates only MAP_FAILED, but we are paranoid so check for
        null pointer too.  */
     if (mmapRet == MAP_FAILED || mmapRet == nullptr) {
-        qCDebug(SYCOCA).nospace() << "mmap failed. (length = " << sycoca_size << ")";
+        sonicDebug().nospace() << "mmap failed. (length = " << sycoca_size << ")";
         sycoca_mmap = nullptr;
         return false;
     } else {
@@ -240,16 +240,16 @@ bool KSycocaPrivate::openDatabase()
             if (KSandbox::isFlatpak()) {
                 // We're running inside flatpak, which sets all times to 1970
                 // So the first very time, don't use an existing database, recreate it
-                qCDebug(SYCOCA) << "flatpak detected, ignoring" << m_databasePath;
+                sonicDebug() << "flatpak detected, ignoring" << m_databasePath;
                 return false;
             }
         }
 
-        qCDebug(SYCOCA) << "Opening ksycoca from" << m_databasePath;
+        sonicDebug() << "Opening ksycoca from" << m_databasePath;
         m_dbLastModified = QFileInfo(m_databasePath).lastModified();
         result = checkVersion();
     } else { // No database file
-        // qCDebug(SYCOCA) << "Could not open ksycoca";
+        // sonicDebug() << "Could not open ksycoca";
         result = false;
     }
     return result;
@@ -284,7 +284,7 @@ KSycocaAbstractDevice *KSycocaPrivate::device()
     if (!device) {
         device = new KSycocaFileDevice(m_databasePath);
         if (!device->device()->open(QIODevice::ReadOnly)) {
-            qCWarning(SYCOCA) << "Couldn't open" << m_databasePath << "even though it is readable? Impossible.";
+            sonicWarning() << "Couldn't open" << m_databasePath << "even though it is readable? Impossible.";
             // delete device; device = 0; // this would crash in the return statement...
         }
     }
@@ -309,7 +309,7 @@ QDataStream *&KSycocaPrivate::stream()
 
 void KSycocaPrivate::slotDatabaseChanged()
 {
-    qCDebug(SYCOCA) << QThread::currentThread() << "got a notifyDatabaseChanged signal";
+    sonicDebug() << QThread::currentThread() << "got a notifyDatabaseChanged signal";
     // In case we have changed the database outselves, we have already notified the application
     if (!m_dbLastModified.isValid() || m_dbLastModified != QFileInfo(m_databasePath).lastModified()) {
         // KDirWatch tells us the database file changed
@@ -421,12 +421,12 @@ QDataStream *KSycoca::findEntry(int offset, KSycocaType &type)
 {
     QDataStream *str = stream();
     Q_ASSERT(str);
-    // qCDebug(SYCOCA) << QString("KSycoca::_findEntry(offset=%1)").arg(offset,8,16);
+    // sonicDebug() << QString("KSycoca::_findEntry(offset=%1)").arg(offset,8,16);
     str->device()->seek(offset);
     qint32 aType;
     *str >> aType;
     type = KSycocaType(aType);
-    // qCDebug(SYCOCA) << QString("KSycoca::found type %1").arg(aType);
+    // sonicDebug() << QString("KSycoca::found type %1").arg(aType);
     return str;
 }
 
@@ -444,7 +444,7 @@ bool KSycocaPrivate::checkVersion()
     qint32 aVersion;
     *m_str >> aVersion;
     if (aVersion < KSYCOCA_VERSION) {
-        qCDebug(SYCOCA) << "Found version" << aVersion << ", expecting version" << KSYCOCA_VERSION << "or higher.";
+        sonicDebug() << "Found version" << aVersion << ", expecting version" << KSYCOCA_VERSION << "or higher.";
         databaseStatus = BadVersion;
         return false;
     } else {
@@ -502,12 +502,12 @@ QDataStream *KSycoca::findFactory(KSycocaFactoryId id)
     while (true) {
         *str >> aId;
         if (aId == 0) {
-            qCWarning(SYCOCA) << "Error, KSycocaFactory (id =" << int(id) << ") not found!";
+            sonicWarning() << "Error, KSycocaFactory (id =" << int(id) << ") not found!";
             break;
         }
         *str >> aOffset;
         if (aId == id) {
-            // qCDebug(SYCOCA) << "KSycoca::findFactory(" << id << ") offset " << aOffset;
+            // sonicDebug() << "KSycoca::findFactory(" << id << ") offset " << aOffset;
             str->device()->seek(aOffset);
             return str;
         }
@@ -586,7 +586,7 @@ public:
     bool checkDirectoriesTimestamps(const QMap<QString, qint64> &dirs) const
     {
         Q_ASSERT(!dirs.isEmpty());
-        // qCDebug(SYCOCA) << "checking file timestamps";
+        // sonicDebug() << "checking file timestamps";
         for (auto it = dirs.begin(); it != dirs.end(); ++it) {
             const QString dir = it.key();
             const qint64 lastStamp = it.value();
@@ -595,9 +595,9 @@ public:
                 const QDateTime mtime = fi.lastModified();
                 if (mtime.toMSecsSinceEpoch() > lastStamp) {
                     if (mtime > m_now) {
-                        qCDebug(SYCOCA) << fi.filePath() << "has a modification time in the future" << mtime;
+                        sonicDebug() << fi.filePath() << "has a modification time in the future" << mtime;
                     }
-                    qCDebug(SYCOCA) << "dir timestamp changed:" << fi.filePath() << mtime << ">" << QDateTime::fromMSecsSinceEpoch(lastStamp);
+                    sonicDebug() << "dir timestamp changed:" << fi.filePath() << mtime << ">" << QDateTime::fromMSecsSinceEpoch(lastStamp);
                     // no need to continue search
                     return false;
                 }
@@ -625,9 +625,9 @@ public:
             const QDateTime mtime = fi.lastModified();
             if (mtime.toMSecsSinceEpoch() > lastStamp) {
                 if (mtime > m_now) {
-                    qCDebug(SYCOCA) << fi.filePath() << "has a modification time in the future" << mtime;
+                    sonicDebug() << fi.filePath() << "has a modification time in the future" << mtime;
                 }
-                qCDebug(SYCOCA) << "file timestamp changed:" << fi.filePath() << mtime << ">" << QDateTime::fromMSecsSinceEpoch(lastStamp);
+                sonicDebug() << "file timestamp changed:" << fi.filePath() << mtime << ">" << QDateTime::fromMSecsSinceEpoch(lastStamp);
                 return false;
             }
         }
@@ -678,7 +678,7 @@ bool KSycocaPrivate::buildSycoca()
 
     // Ok, the new database should be here now, open it.
     if (!openDatabase()) {
-        qCDebug(SYCOCA) << "Still no database...";
+        sonicDebug() << "Still no database...";
         return false;
     }
     QMetaObject::invokeMethod(q,
@@ -720,7 +720,7 @@ QStringList KSycoca::allResourceDirs()
 
 void KSycoca::flagError()
 {
-    qCWarning(SYCOCA) << "ERROR: KSycoca database corruption!";
+    sonicWarning() << "ERROR: KSycoca database corruption!";
     KSycoca *sycoca = self();
     if (sycoca->d->readError) {
         return;
@@ -826,7 +826,7 @@ void KSycoca::setupTestMenu()
     QDir(destDir).mkpath(QStringLiteral("."));
     QFile output(destDir + QLatin1String("/applications.menu"));
     if (!output.open(QIODevice::ReadWrite | QIODevice::Truncate)) {
-        qCWarning(SYCOCA) << "Couldn't write" << output.fileName() << output.errorString();
+        sonicWarning() << "Couldn't write" << output.fileName() << output.errorString();
         return;
     }
     output.write(content);

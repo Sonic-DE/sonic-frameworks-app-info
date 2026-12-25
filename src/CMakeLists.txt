@@ -35,23 +35,7 @@ target_sources(KF6Service PRIVATE
    sycoca/kctimefactory.cpp
    sycoca/kmimeassociations.cpp
    sycoca/vfolder_menu.cpp
-)
-
-ecm_qt_declare_logging_category(KF6Service
-    HEADER servicesdebug.h
-    IDENTIFIER SERVICES
-    CATEGORY_NAME kf.service.services
-    OLD_CATEGORY_NAMES kf5.kservice.services
-    EXPORT KSERVICE
-    DESCRIPTION "service (kservice lib)"
-)
-ecm_qt_declare_logging_category(KF6Service
-    HEADER sycocadebug.h
-    IDENTIFIER SYCOCA
-    CATEGORY_NAME kf.service.sycoca
-    OLD_CATEGORY_NAMES kf5.kservice.sycoca
-    EXPORT KSERVICE
-    DESCRIPTION "sycoca (kservice)"
+   sonic_logging_component.cpp
 )
 
 ecm_generate_export_header(KF6Service
@@ -85,6 +69,7 @@ PRIVATE
     Qt6::Xml  # (for vfolder menu) QDomDocument
     KF6::ConfigCore   # KConfig and friends
     KF6::CoreAddons   # KShell
+    Sonic::Logging
 )
 
 qt_add_resources(KF6Service "fallback-menu" PREFIX "/org.kde.kservice" FILES fallback-applications.menu OUTPUT_TARGETS KService_RESOURCE_TARGETS)
@@ -119,11 +104,6 @@ install(FILES
    DESTINATION ${KDE_INSTALL_INCLUDEDIR_KF}/KService COMPONENT Devel
 )
 
-ecm_qt_install_logging_categories(
-    EXPORT KSERVICE
-    FILE kservice.categories
-    DESTINATION ${KDE_INSTALL_LOGGINGCATEGORIESDIR}
-)
 
 ecm_add_installed_library_check(KF6Service
     PACKAGE_NAME "KF6Service"
