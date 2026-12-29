@@ -2,7 +2,7 @@
 
 Sonic Frameworks App Info helps SonicDE find your installed apps and decide which one opens each kind of file.
 
-## Unreleased
+## 6.33.0 (2026-12-29)
 
 - App and file type lookups now log their messages the way the rest of SonicDE does, and rebuilding the app list keeps its own log file.
 - Behind the scenes: a build warning is fixed.
